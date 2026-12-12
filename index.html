@@ -260,6 +260,14 @@ body.playing:not(.novis) #vis{display:block}
 #eqClose{min-height:44px;padding:10px 16px;color:#1a1409;background:linear-gradient(135deg,#f6dc9c,#b98b3e);border:1px solid #f6e2ae;font-weight:700;letter-spacing:.06em}
 #visBtn{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.01)),#141315;color:#f0d28e;border:1px solid rgba(240,210,142,.38);font-weight:600;letter-spacing:.06em;min-height:44px;padding:10px 14px;box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
 .dtxt{white-space:pre-line}
+/* ===== 上のメニューを固定 ===== */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;margin:0 0 12px;padding:12px 14px;background:linear-gradient(180deg,rgba(9,9,11,.98),rgba(9,9,11,.92));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#selbar,#rbar{top:calc(env(safe-area-inset-top,0px) + var(--hh,68px) + 6px)}
+/* ===== 再生順位の丸を紺色に ===== */
+.badge{min-width:32px;height:32px;border-radius:16px;padding:0 8px;background:radial-gradient(circle at 35% 28%,#3f6fe0,#1c3f9e 55%,#0b2a7a);border:1.5px solid rgba(255,255,255,.85);color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 2px 10px rgba(20,50,150,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+.chk.on{background:#1c3f9e;border-color:#fff;color:#fff}
+.grip{touch-action:none;width:48px;height:44px;margin:-6px -4px -6px 0;display:flex;align-items:center;justify-content:center;color:#f0d28e;cursor:grab;flex:none;border-radius:10px;background:rgba(240,210,142,.08)}
+.grip:active{cursor:grabbing;background:rgba(240,210,142,.2)}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+JP:wght@500&display=swap">
 </head>
@@ -294,9 +302,9 @@ body.playing:not(.novis) #vis{display:block}
   <input type="file" id="addDir" webkitdirectory multiple>
   <input type="file" id="bgIn" accept="image/*">
 </header>
-<section id="set" hidden><p class="hint">曲をタップすると、タップした順に番号が付いて再生待ちに入ります。一時停止中に番号付きの曲をもう一度タップすると待ちから外れます(再生中の曲は1回タップで最初から再生し直し、2回続けてタップで再生順オールクリア)。曲をタップしても再生は始まらず、再生ボタンを押すと再生します。再生中に他の曲をタップすると、その曲までスキップします。何も選んでいないときは、リストの上から順に再生します。曲を長押しすると、複数の曲を選んで削除できます。パソコンでは、マウスでドラッグして囲んでも複数選択できます(Ctrl/Shiftを押しながらで追加)。選んだ曲は「確定して再生」で、選んだ順に番号が付いて再生が始まります。曲・背景・再生待ち・EQ設定はこの端末のブラウザに自動保存されます。</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" id="bgBtn">🖼 背景を変更</button><button class="btn" id="bgReset">背景リセット</button><button class="btn" id="visBtn">ビジュアライザー:表示</button></div></section>
+<section id="set" hidden><p class="hint">曲をタップすると、タップした順に番号が付いて再生待ちに入ります。一時停止中に番号付きの曲をもう一度タップすると待ちから外れます(再生中の曲は1回タップで最初から再生し直し、2回続けてタップで再生順オールクリア)。再生待ちの曲は、再生順位1から順に上から並びます。一時停止中に紺色の再生順位の丸をタップすると、その曲の再生順位が消えます。曲をタップしても再生は始まらず、再生ボタンを押すと再生します。再生中に他の曲をタップすると、その曲までスキップします。何も選んでいないときは、リストの上から順に再生します。曲を長押しすると、複数の曲を選んで削除できます。パソコンでは、マウスでドラッグして囲んでも複数選択できます(Ctrl/Shiftを押しながらで追加)。選んだ曲は「確定して再生」で、選んだ順に番号が付いて再生が始まります。曲・背景・再生待ち・EQ設定はこの端末のブラウザに自動保存されます。</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" id="bgBtn">🖼 背景を変更</button><button class="btn" id="bgReset">背景リセット</button><button class="btn" id="visBtn">ビジュアライザー:表示</button></div></section>
 <div id="selbar" hidden><span id="selN">0件選択</span><button class="btn" id="selGo">▶ 確定して再生</button><button class="btn" id="selAll">すべて選択</button><button class="btn" id="selDel">削除</button><button class="btn" id="selCancel">キャンセル</button></div>
-<div id="rbar" hidden><span>並べ替え中：▲▼で移動</span><button class="btn" id="rDone">完了</button></div>
+<div id="rbar" hidden><span>並べ替え中：右の≡をドラッグ(スワイプ)して移動</span><button class="btn" id="rDone">完了</button></div>
 <main id="list"></main>
 <div id="bar">
   <div id="eq">
@@ -354,23 +362,25 @@ function render(){
   const L=$('list');
   if(!tracks.length){L.innerHTML='<div class="empty">「＋ 音楽を追加」からMP3 / FLACを選んでください</div>';return}
   L.innerHTML='';
-  tracks.forEach(t=>{
+  const inQ=new Set(order);
+  const view=reorderMode?tracks:[...order.map(byId).filter(Boolean),...tracks.filter(t=>!inQ.has(t.id))];
+  view.forEach(t=>{
     const d=document.createElement('div');
     const pos=order.indexOf(t.id);
     d.className='t'+(curId()===t.id?' cur':'')+(pos>=0?' sel':'');
     d.innerHTML='<div class="n"></div><div class="m"></div>';
     d.querySelector('.n').textContent=t.name;
     d.querySelector('.m').textContent=(t.ext||'').toUpperCase()+' ・ '+(t.size/1048576).toFixed(1)+'MB'+(t.dur?' ・ '+fmt(t.dur):'')+(curId()===t.id?(au.paused?' ・ 一時停止':' ・ 再生中'):'');
-    if(pos>=0){const b=document.createElement('div');b.className='badge';b.textContent=pos+1;d.appendChild(b)}
+    if(pos>=0){const b=document.createElement('div');b.className='badge';b.textContent=pos+1;b.onclick=e=>{if(au.paused&&!selMode&&!reorderMode){e.stopPropagation();unqueue(t.id)}};d.appendChild(b)}
     {
       const on=selMode&&selSet.has(t.id);
       d.dataset.id=t.id;d.classList.toggle('pick',on);
       const c=document.createElement('div');c.className='chk'+(on?' on':'');d.appendChild(c);
     }
     if(reorderMode){
-      const m=document.createElement('div');m.className='mv';
-      [['▲',-1],['▼',1]].forEach(([ch,dir])=>{const b=document.createElement('button');b.textContent=ch;b.onclick=e=>{e.stopPropagation();moveTrack(t.id,dir)};m.appendChild(b)});
-      d.appendChild(m);
+      const g=document.createElement('div');g.className='grip';
+      g.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
+      d.appendChild(g);
     }
     bindCard(d,t.id);
     L.appendChild(d);
@@ -381,13 +391,24 @@ function render(){
     const c=L.querySelector('.t.cur');
     if(c)requestAnimationFrame(()=>{
       const r=c.getBoundingClientRect();
-      const vis=innerHeight-$('bar').offsetHeight;
-      window.scrollTo({top:Math.max(0,r.top+scrollY-(vis-r.height)/2),behavior:'smooth'});
+      const hh=hdr.offsetHeight;
+      const vis=innerHeight-$('bar').offsetHeight-hh;
+      window.scrollTo({top:Math.max(0,r.top+scrollY-hh-(vis-r.height)/2),behavior:'smooth'});
     });
   }
 }
 
 let curTapT=0;
+function unqueue(id){
+  const pos=order.indexOf(id);if(pos<0)return;
+  order.splice(pos,1);
+  if(pos<idx)idx--;
+  else if(pos===idx){
+    idx=(order.length&&pos<order.length)?pos:-1;
+    load(false);
+  }
+  render();saveState();
+}
 function clearAll(){order=[];idx=-1;au.pause();load(false);render();saveState()}
 function tap(id){
   const pos=order.indexOf(id);
@@ -496,7 +517,7 @@ addEventListener('pointermove',e=>{
   selSet.forEach(id=>{if(hs.has(id))s.add(id)});
   hits.filter(h=>!s.has(h.id)).sort((a,b)=>a.d-b.d).forEach(h=>s.add(h.id));
   selSet=s;updSel();paintSel();
-  if(e.clientY<60)scrollBy(0,-20);
+  if(e.clientY<hdr.offsetHeight+30)scrollBy(0,-20);
   else if(e.clientY>innerHeight-($('bar').offsetHeight+30))scrollBy(0,20);
 });
 const mqEnd=()=>{
@@ -641,7 +662,7 @@ $('sortList').onclick=()=>{
   if(!tracks.length){msg('並べ替える曲がありません。');return}
   const w=el('div','dgrid');
   SORTS.forEach(([label,fn])=>{const b=el('button','btn dbtn',label);b.onclick=()=>{closeDlg();tracks.sort(fn);saveState();render()};w.appendChild(b)});
-  const m=el('button','btn dbtn go','手動で並べ替え(▲▼)');
+  const m=el('button','btn dbtn go','手動で並べ替え(ドラッグ)');
   m.onclick=()=>{closeDlg();if(selMode){selMode=false;selSet.clear();updSel()}reorderMode=true;$('rbar').hidden=false;render()};
   w.appendChild(m);
   dlg('リスト並べ替え',w,[{label:'閉じる'}]);
@@ -666,6 +687,60 @@ $('delAll').onclick=()=>{
     render();saveState();
   }}]);
 };
+
+const hdr=document.querySelector('header');
+const setHH=()=>document.documentElement.style.setProperty('--hh',hdr.offsetHeight+'px');
+setHH();addEventListener('resize',setHH);
+if(window.ResizeObserver)new ResizeObserver(setHH).observe(hdr);
+/* 手動並べ替え: ≡ をドラッグ(スワイプ)して移動 */
+let drag=null;
+$('list').addEventListener('pointerdown',e=>{
+  if(!reorderMode)return;
+  const g=e.target.closest('.grip');if(!g)return;
+  const row=g.closest('.t');
+  e.preventDefault();e.stopPropagation();
+  try{g.setPointerCapture(e.pointerId)}catch(_){}
+  const rows=[...$('list').querySelectorAll('.t')];
+  const rects=rows.map(r=>{const b=r.getBoundingClientRect();return {c:b.top+b.height/2+scrollY,h:b.height}});
+  const si=rows.indexOf(row);
+  drag={rows,rects,si,ni:si,y0:e.clientY+scrollY,y:e.clientY,row,timer:0};
+  row.style.transition='none';row.style.zIndex=5;
+  row.style.boxShadow='0 14px 34px rgba(0,0,0,.65)';
+  rows.forEach((r,i)=>{if(i!==si)r.style.transition='transform .15s'});
+  drag.timer=setInterval(()=>{
+    if(!drag)return;
+    const top=hdr.offsetHeight+40,bot=innerHeight-$('bar').offsetHeight-40;
+    if(drag.y<top)scrollBy(0,-14);else if(drag.y>bot)scrollBy(0,14);
+    dragUpdate();
+  },16);
+  dragUpdate();
+},true);
+function dragUpdate(){
+  if(!drag)return;
+  const d=drag;
+  const dy=(d.y+scrollY)-d.y0;
+  d.row.style.transform='translateY('+dy+'px)';
+  const dc=d.rects[d.si].c+dy;
+  const sh=d.rects[d.si].h+6;
+  let ni=d.si;
+  d.rows.forEach((r,i)=>{
+    if(i===d.si)return;
+    let t=0;
+    if(i<d.si&&d.rects[i].c>dc){t=sh;ni--}
+    else if(i>d.si&&d.rects[i].c<dc){t=-sh;ni++}
+    r.style.transform=t?'translateY('+t+'px)':'';
+  });
+  d.ni=ni;
+}
+addEventListener('pointermove',e=>{if(drag){drag.y=e.clientY;dragUpdate()}});
+const dragEnd=()=>{
+  if(!drag)return;
+  clearInterval(drag.timer);
+  const d=drag;drag=null;
+  if(d.ni!==d.si){const [t]=tracks.splice(d.si,1);tracks.splice(d.ni,0,t);saveState()}
+  render();
+};
+addEventListener('pointerup',dragEnd);addEventListener('pointercancel',dragEnd);
 
 function syncPlayUI(){
   const p=!au.paused;
